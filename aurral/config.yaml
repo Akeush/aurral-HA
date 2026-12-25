@@ -1,0 +1,38 @@
+name: Aurral
+version: "3.5.2"
+slug: aurral
+description: Self-hosted music discovery and library, with optional Lidarr support
+url: https://github.com/lklynet/aurral
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ports:
+  3001/tcp: 3001
+webui: http://[HOST]:[PORT:3001]
+watchdog: http://[HOST]:[PORT:3001]/api/health/live
+map:
+  - type: media
+    read_only: false
+  - type: share
+    read_only: false
+backup: cold
+options:
+  library_folder: /media/aurral
+  puid: 0
+  pgid: 0
+  verbose_logs: false
+  env_vars: []
+schema:
+  library_folder: str
+  puid: int(0,)
+  pgid: int(0,)
+  verbose_logs: bool
+  public_url: url?
+  trust_proxy: str?
+  path_mappings: str?
+  env_vars:
+    - name: match(^[A-Z][A-Z0-9_]*$)
+      value: str

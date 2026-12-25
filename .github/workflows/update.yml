@@ -1,0 +1,64 @@
+name: Update Aurral
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # daily, UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-aurral
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Bump to the latest stable release
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(sed -n 's|^FROM ghcr.io/lklynet/aurral:||p' aurral/Dockerfile)
+          tag=$(gh api repos/lklynet/aurral/releases/latest --jq .tag_name)
+          latest="${tag#v}"
+          echo "current=$current latest=$latest"
+
+          # Only plain X.Y.Z versions, and never go backwards.
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
+          newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n1)
+          if [[ "$latest" == "$current" || "$newest" != "$latest" ]]; then
+            exit 0
+          fi
+
+          # Fails (and is retried tomorrow) if the image is not published yet.
+          docker buildx imagetools inspect "ghcr.io/lklynet/aurral:$latest" >/dev/null
+
+          sed -i "s|^FROM ghcr.io/lklynet/aurral:.*|FROM ghcr.io/lklynet/aurral:$latest|" aurral/Dockerfile
+          sed -i "s|^version: .*|version: \"$latest\"|" aurral/config.yaml
+          {
+            printf '## %s\n- Updated to Aurral %s. [Release notes](https://github.com/lklynet/aurral/releases/tag/%s)\n\n' "$latest" "$latest" "$tag"
+            cat aurral/CHANGELOG.md
+          } > CHANGELOG.new
+          mv CHANGELOG.new aurral/CHANGELOG.md
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Test build
+        if: steps.bump.outputs.version
+        run: |
+          docker build \
+            --build-arg BUILD_VERSION=${{ steps.bump.outputs.version }} \
+            --build-arg BUILD_ARCH=amd64 \
+            aurral
+
+      - name: Commit and push
+        if: steps.bump.outputs.version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update Aurral to ${{ steps.bump.outputs.version }}"
+          git push

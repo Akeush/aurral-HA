@@ -1,0 +1,27 @@
+configuration:
+  library_folder:
+    name: Library folder
+    description: Where Aurral stores music. Must be inside /media or /share. Used at first setup; change it later in Aurral.
+  puid:
+    name: User ID
+    description: User that owns the music files. 0 is root.
+  pgid:
+    name: Group ID
+    description: Group that owns the music files. 0 is root.
+  verbose_logs:
+    name: Verbose logs
+    description: Print routine and debug messages.
+  public_url:
+    name: Public URL
+    description: Public address of Aurral, for OAuth callbacks.
+  trust_proxy:
+    name: Trusted proxy
+    description: Address of your reverse proxy, only if it connects from a public address.
+  path_mappings:
+    name: Path mappings
+    description: "Format: remote|local, separated by ;"
+  env_vars:
+    name: Extra environment variables
+    description: Other Aurral variables, such as OIDC or proxy sign-in settings.
+network:
+  3001/tcp: Aurral web interface and Subsonic API
