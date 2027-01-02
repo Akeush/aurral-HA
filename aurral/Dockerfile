@@ -1,5 +1,5 @@
 # Official upstream image; keep the tag equal to "version" in config.yaml.
-FROM ghcr.io/lklynet/aurral:3.5.2
+FROM ghcr.io/lklynet/aurral:3.6.0
 
 ARG BUILD_VERSION
 ARG BUILD_ARCH
